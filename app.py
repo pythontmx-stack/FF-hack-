@@ -2916,10 +2916,12 @@ async def api_redeem(request):
     if not s:
         return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
     body = await request.json()
-    code = str(body.get("code", "")).strip().upper()
+    code = "".join(str(body.get("code", "")).split()).upper().replace("–", "-").replace("—", "-")
     coupons = load_coupons()
-    if code not in coupons or coupons[code].get("used_by"):
-        return aiohttp.web.json_response({"ok": False, "error": "Invalid or expired coupon"})
+    if code not in coupons:
+        return aiohttp.web.json_response({"ok": False, "error": "Coupon not found (if it was created before a server restart, it may be gone - ask admin for a new one)"})
+    if coupons[code].get("used_by"):
+        return aiohttp.web.json_response({"ok": False, "error": "This coupon was already used"})
     credits = coupons[code].get("credits", 0)
     coupons[code]["used_by"] = s["username"]
     coupons[code]["used_at"] = time.time()
@@ -3980,6 +3982,128 @@ async def api_admin_history(request):
             })
     rows.sort(key=lambda x: x.get("at", 0), reverse=True)
     return aiohttp.web.json_response({"ok": True, "history": rows[:500]})
+
+
+# ==================== PER-USER ACCESS CONTROL ====================
+# Every user only sees / controls THEIR OWN guilds. Admin sees everything.
+def _viewer_scope(request):
+    """Returns "admin", or a set of clan ids the logged-in user owns (empty set if not logged in)."""
+    s = _current_user(request)
+    if not s:
+        return set()
+    if s.get("is_admin"):
+        return "admin"
+    u = load_users().get(s.get("username"), {}) or {}
+    return {str(g.get("clan_id") or g.get("guild_id") or "") for g in (u.get("guilds") or []) if (g.get("clan_id") or g.get("guild_id"))}
+
+
+def _deny():
+    return aiohttp.web.json_response({"ok": False, "error": "Unauthorized"}, status=403)
+
+
+_orig_api_stats = api_stats
+_orig_api_teams = api_teams
+_orig_api_state = api_state
+_orig_api_team_action = api_team_action
+_orig_api_team_delete = api_team_delete
+
+
+async def api_stats(request):
+    scope = _viewer_scope(request)
+    resp = await _orig_api_stats(request)
+    if scope == "admin":
+        return resp
+    try:
+        data = json.loads(resp.text)
+    except Exception:
+        return resp
+    accs = [a for a in data.get("accounts", []) if str(a.get("clan_id") or "") in scope]
+    uids = {str(a.get("uid")) for a in accs} | {str(a.get("auth_uid")) for a in accs if a.get("auth_uid")}
+    data["accounts"] = accs
+    data["clans"] = {k: v for k, v in (data.get("clans") or {}).items() if str(k) in scope}
+    data["logs"] = [l for l in data.get("logs", []) if any(u and u in str(l.get("message", "")) for u in uids)]
+    data["total_accounts"] = len(accs)
+    data["total_online"] = sum(1 for a in accs if not a.get("is_paused") and any(k in str(a.get("status", "")).upper() for k in ("ONLINE", "IN_MATCH", "SEARCHING", "IN_TEAM", "JOINING", "CONNECTING")))
+    data["total_active_matches"] = sum(int(a.get("active_matches", 0) or 0) for a in accs)
+    data["real_weekly_glory"] = sum(int(c.get("weekly_glory", 0) or 0) for c in data["clans"].values())
+    data["real_weekly_gained"] = sum(int(c.get("weekly_gained", 0) or 0) for c in data["clans"].values())
+    data["real_bots_glory"] = sum(int(a.get("clan_glory", 0) or 0) for a in accs)
+    data["total_glory"] = data["real_weekly_glory"] or data["real_bots_glory"]
+    data["create_progress"] = []
+    data["create_meta"] = {}
+    return aiohttp.web.json_response(data, dumps=lambda o: json.dumps(o, default=str, ensure_ascii=False))
+
+
+async def api_teams(request):
+    scope = _viewer_scope(request)
+    resp = await _orig_api_teams(request)
+    if scope == "admin":
+        return resp
+    try:
+        data = json.loads(resp.text)
+    except Exception:
+        return resp
+    data["teams"] = [t for t in (data.get("teams") or []) if str(t.get("clan_id") or "") in scope]
+    return aiohttp.web.json_response(data, dumps=lambda o: json.dumps(o, default=str, ensure_ascii=False))
+
+
+async def api_state(request):
+    if _viewer_scope(request) != "admin":
+        return _deny()
+    return await _orig_api_state(request)
+
+
+def _team_owned(scope, body):
+    gid = str(body.get("group_id") or "").strip()
+    cid = str(body.get("clan_id") or "").strip()
+    for t in load_all_team_files():
+        tgid = str(t.get("group_id") or t.get("clan_id") or "")
+        tcid = str(t.get("clan_id") or "")
+        if (gid and tgid == gid) or (not gid and cid and tcid == cid):
+            return tcid in scope
+    return False
+
+
+async def api_team_action(request):
+    scope = _viewer_scope(request)
+    if scope != "admin":
+        try:
+            body = await request.json()
+        except Exception:
+            return _deny()
+        if not scope or not _team_owned(scope, body):
+            return _deny()
+    return await _orig_api_team_action(request)
+
+
+async def api_team_delete(request):
+    scope = _viewer_scope(request)
+    if scope != "admin":
+        try:
+            body = await request.json()
+        except Exception:
+            return _deny()
+        if not scope or not _team_owned(scope, body):
+            return _deny()
+    return await _orig_api_team_delete(request)
+
+
+def _admin_only(handler):
+    async def _wrapped(request):
+        if _viewer_scope(request) != "admin":
+            return _deny()
+        return await handler(request)
+    return _wrapped
+
+
+api_create_team = _admin_only(api_create_team)
+api_account_add = _admin_only(api_account_add)
+api_account_delete = _admin_only(api_account_delete)
+api_account_refresh = _admin_only(api_account_refresh)
+api_account_pause = _admin_only(api_account_pause)
+api_account_pause_all = _admin_only(api_account_pause_all)
+api_account_restart = _admin_only(api_account_restart)
+api_logs_clear = _admin_only(api_logs_clear)
 
 
 # ==================== WEB APPLICATION INITIALIZATION ====================

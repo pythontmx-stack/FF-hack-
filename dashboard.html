@@ -14,7 +14,8 @@
     --red:#ff647c;--text:#eaf3ff;--dim:#9db0c5;--muted:#70859d;
 }
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,sans-serif;-webkit-tap-highlight-color:transparent}
-html,body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(49,169,239,.16),transparent 36%),radial-gradient(ellipse at 90% 18%,rgba(56,217,197,.10),transparent 32%),var(--bg);color:var(--text);overflow-x:hidden}
+html,body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(49,169,239,.16),transparent 36%),radial-gradient(ellipse at 90% 18%,rgba(56,217,197,.10),transparent 32%),var(--bg);color:var(--text)}
+body{overflow-x:clip}
 body{padding-bottom:90px}
 
 /* Topbar */
@@ -672,8 +673,8 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
   button.gc-pill-btn.del-ic{width:100%!important;grid-column:1/-1}
 }
 @media(max-width:768px){
-  html,body{background-attachment:scroll!important;background-size:auto!important;animation:none!important;overscroll-behavior-y:contain}
-  body{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  html,body{background-attachment:scroll!important;background-size:auto!important;animation:none!important;overscroll-behavior-y:auto}
+  body{touch-action:auto}
   button,input[type="button"],input[type="submit"],.topbar,.nav,.card:not(.guild-card),.guild-card,.clan-hero,.clan-map-wrap,.glory-chart-card,.squad-toolbar,.buy-banner,.modal,.notice-modal,.launch-modal-box,.gc-bot-tile,.SAMI-pop-card,.SAMI-pop-bg,.modal-bg,.notice-modal-bg,.premium-load,.avatar-menu,.toast{
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
@@ -829,6 +830,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 button.nav-btn, .nav-btn, .avatar-menu button { background: rgba(255,255,255,.055) !important; color: #e7e2d7 !important; border-color: rgba(255,255,255,.12) !important; box-shadow: none !important; }
 button.nav-btn.active, .nav-btn.active { background: linear-gradient(110deg,rgba(216,207,188,.2),rgba(86,84,73,.42)) !important; color: #fffbf4 !important; border-color: rgba(216,207,188,.3) !important; }
 </style>
+<style>html,body{height:auto!important;overflow-y:auto!important;touch-action:auto!important;-webkit-overflow-scrolling:auto}</style>
 </head>
 <body>
 
@@ -1206,9 +1208,7 @@ async function loadBots(){
         let myTeams = me.is_admin
             ? teams
             : teams.filter(t => myGuildIds.has(String(t.clan_id || t.group_id || t.guild_id || "")));
-        if (!me.is_admin && myTeams.length === 0 && myGuildIds.size === 0 && teams.length > 0) {
-            myTeams = teams;
-        }
+
         const seenClans = new Set();
         await Promise.all(myTeams.map(async team => {
             const clanId = String(team.clan_id || team.guild_id || "");

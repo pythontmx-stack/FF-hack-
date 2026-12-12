@@ -271,8 +271,8 @@ button.adm-sm.danger{background:rgba(248,113,113,.1)!important;border-color:rgba
 .adm-log-t{color:#787e72;margin-right:8px}
 @media(max-width:920px){.stat-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:768px){
-  html,body{background-attachment:scroll!important;animation:none!important;overscroll-behavior-y:contain}
-  body{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+  html,body{background-attachment:scroll!important;animation:none!important;overscroll-behavior-y:auto}
+  body{touch-action:auto}
   button,input[type="button"],input[type="submit"],.topbar,.stat-box,.card,.login-card,.admin-nav,.row,.toast,#adm-pop-bg,#adm-pop-card{
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
@@ -405,6 +405,7 @@ img,svg{max-width:100%}
 }
 </style>
 
+<style>html,body{height:auto!important;overflow-y:auto!important;touch-action:auto!important;-webkit-overflow-scrolling:auto}</style>
 </head>
 <body>
 
