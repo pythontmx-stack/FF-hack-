@@ -440,6 +440,131 @@ async def _get_total_match_count() -> int:
 
 
 # ==================== USERS & COUPONS ====================
+# ==================== PERSISTENT STORAGE MIRROR (survives Render restarts) ====================
+# Optional: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (free Upstash Redis) in Render Environment.
+# Users, coupons, notices, clan history and bot teams are mirrored there and restored on start.
+import threading as _threading
+import queue as _queue
+
+_PERSIST_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+_PERSIST_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+_PERSIST_PREFIX = "ptmx:"
+_persist_q: "_queue.Queue" = _queue.Queue()
+_persist_started = False
+
+
+def _persist_on() -> bool:
+    return bool(_PERSIST_URL and _PERSIST_TOKEN)
+
+
+def _persist_worker():
+    hdr = {"Authorization": f"Bearer {_PERSIST_TOKEN}"}
+    while True:
+        op, key, text = _persist_q.get()
+        for _try in range(3):
+            try:
+                if op == "set":
+                    r = httpx.post(f"{_PERSIST_URL}/set/{key}", content=text.encode("utf-8"), headers=hdr, timeout=15)
+                else:
+                    r = httpx.post(f"{_PERSIST_URL}/del/{key}", headers=hdr, timeout=15)
+                if r.status_code < 300:
+                    break
+            except Exception:
+                pass
+            time.sleep(2)
+
+
+def _persist_push(name: str, text: str):
+    global _persist_started
+    if not _persist_on():
+        return
+    if not _persist_started:
+        _persist_started = True
+        _threading.Thread(target=_persist_worker, daemon=True).start()
+    _persist_q.put(("set", _PERSIST_PREFIX + name, text))
+
+
+def _persist_delete(name: str):
+    global _persist_started
+    if not _persist_on():
+        return
+    if not _persist_started:
+        _persist_started = True
+        _threading.Thread(target=_persist_worker, daemon=True).start()
+    _persist_q.put(("del", _PERSIST_PREFIX + name, ""))
+
+
+def _atomic_write(path: str, text: str):
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
+def _persist_restore():
+    """On startup: pull saved data from Upstash into local files. Seed Upstash from local files if it is empty."""
+    if not _persist_on():
+        print("[PTMX WARN] Persistent storage is OFF (no UPSTASH_* env). Users/coupons are lost when Render restarts.")
+        return
+    hdr = {"Authorization": f"Bearer {_PERSIST_TOKEN}"}
+
+    def _get(key):
+        try:
+            r = httpx.get(f"{_PERSIST_URL}/get/{key}", headers=hdr, timeout=20)
+            if r.status_code == 200:
+                return r.json().get("result")
+        except Exception as e:
+            print(f"[PTMX WARN] persist get failed for {key}: {e}")
+        return "__ERR__"
+
+    files = {
+        "users.json": USERS_FILE, "coupons.json": COUPONS_FILE, "notices.json": NOTICES_FILE,
+        "clan_history.json": CLAN_HISTORY_FILE,
+    }
+    for name, path in files.items():
+        val = _get(_PERSIST_PREFIX + name)
+        if val == "__ERR__":
+            continue
+        if val:
+            try:
+                _atomic_write(path, val)
+                print(f"[PTMX OK] restored {name} from persistent storage")
+            except Exception as e:
+                print(f"[PTMX WARN] restore {name} failed: {e}")
+        elif os.path.exists(path):
+            try:
+                with open(path, "r", encoding="utf-8") as f:
+                    _persist_push(name, f.read())
+                print(f"[PTMX INFO] seeded persistent storage with {name}")
+            except Exception:
+                pass
+    # teams (bot accounts)
+    try:
+        r = httpx.get(f"{_PERSIST_URL}/keys/{_PERSIST_PREFIX}teams:*", headers=hdr, timeout=20)
+        remote_keys = r.json().get("result") or [] if r.status_code == 200 else []
+    except Exception:
+        remote_keys = None
+    if remote_keys is not None:
+        remote_names = set()
+        for k in remote_keys:
+            fname = k[len(_PERSIST_PREFIX + "teams:"):]
+            remote_names.add(fname)
+            val = _get(k)
+            if val and val != "__ERR__":
+                try:
+                    _atomic_write(os.path.join(TEAMS_DIR, fname), val)
+                except Exception:
+                    pass
+        for fname in os.listdir(TEAMS_DIR):
+            if fname.endswith(".json") and fname not in remote_names:
+                try:
+                    with open(os.path.join(TEAMS_DIR, fname), "r", encoding="utf-8") as f:
+                        _persist_push("teams:" + fname, f.read())
+                except Exception:
+                    pass
+        print(f"[PTMX OK] restored {len(remote_names)} team file(s) from persistent storage")
+
+
 def load_users() -> dict:
     if not os.path.exists(USERS_FILE):
         default_users = {
@@ -473,8 +598,9 @@ def load_users() -> dict:
 
 
 def save_users(users: dict):
-    with open(USERS_FILE, "w", encoding="utf-8") as f:
-        json.dump(users, f, indent=2)
+    text = json.dumps(users, indent=2)
+    _atomic_write(USERS_FILE, text)
+    _persist_push("users.json", text)
 
 
 def load_coupons() -> dict:
@@ -493,8 +619,9 @@ def load_coupons() -> dict:
 
 
 def save_coupons(coupons: dict):
-    with open(COUPONS_FILE, "w", encoding="utf-8") as f:
-        json.dump(coupons, f, indent=2)
+    text = json.dumps(coupons, indent=2)
+    _atomic_write(COUPONS_FILE, text)
+    _persist_push("coupons.json", text)
 
 
 def load_notices() -> list:
@@ -508,8 +635,9 @@ def load_notices() -> list:
 
 
 def save_notices(notices: list):
-    with open(NOTICES_FILE, "w", encoding="utf-8") as f:
-        json.dump(notices, f, indent=2)
+    text = json.dumps(notices, indent=2)
+    _atomic_write(NOTICES_FILE, text)
+    _persist_push("notices.json", text)
 
 
 def _hash_password(pw: str) -> str:
@@ -520,11 +648,48 @@ def _make_session_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+# Signed (stateless) login tokens: users stay logged in even after the server restarts.
+import hmac as _hmac
+import base64 as _b64
+
+_SESSION_SECRET = (os.environ.get("SESSION_SECRET") or ("ptmx-session|" + str(ADMIN_PASSWORD))).encode("utf-8")
+
+
+def _sign_session(username: str, is_admin: bool, days: int = 7) -> str:
+    payload = json.dumps([username, bool(is_admin), int(time.time() + days * 86400)], separators=(",", ":"))
+    b = _b64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    sig = _hmac.new(_SESSION_SECRET, b.encode("ascii"), "sha256").hexdigest()[:40]
+    return f"{b}.{sig}"
+
+
+def _verify_session(token: str) -> Optional[dict]:
+    try:
+        b, sig = token.rsplit(".", 1)
+        good = _hmac.new(_SESSION_SECRET, b.encode("ascii"), "sha256").hexdigest()[:40]
+        if not _hmac.compare_digest(sig, good):
+            return None
+        raw = _b64.urlsafe_b64decode(b + "=" * (-len(b) % 4)).decode("utf-8")
+        username, is_admin, exp = json.loads(raw)
+        if time.time() > float(exp):
+            return None
+        return {"username": str(username), "is_admin": bool(is_admin)}
+    except Exception:
+        return None
+
+
 def _current_user(request):
     token = request.cookies.get("session")
-    if not token or token not in _sessions:
+    if not token:
         return None
-    return _sessions[token]
+    if token in _sessions:
+        return _sessions[token]
+    rec = _verify_session(token)
+    if not rec:
+        return None
+    if not rec["is_admin"] and rec["username"] not in load_users():
+        return None
+    _sessions[token] = rec
+    return rec
 
 
 # ==================== TEAMS STORAGE ====================
@@ -561,8 +726,9 @@ def save_team_file(clan_id: str, region: str, accounts: list, group_id: Optional
         "created_at": time.time(),
         "accounts": accounts,
     }
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+    _txt = json.dumps(data, indent=2)
+    _atomic_write(path, _txt)
+    _persist_push("teams:" + os.path.basename(path), _txt)
     _invalidate_teams_memo()
     return gid
 
@@ -2340,6 +2506,20 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
+def _refund_credits(username: Optional[str], n: int):
+    """Give credits back when bot creation fails, so users do not lose coins for nothing."""
+    if not username or n <= 0:
+        return
+    try:
+        users = load_users()
+        if username in users:
+            users[username]["credits"] = users[username].get("credits", 0) + int(n)
+            save_users(users)
+            bot_state.log(f"[CREDIT] Refunded {n} credit(s) to {username} (bots were not created)", "warning")
+    except Exception as e:
+        bot_state.log(f"[CREDIT] Refund failed for {username}: {e}", "error")
+
+
 async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "PTMX", owner_username: Optional[str] = None):
     bot_state.creating = True
     bot_state.create_progress = []
@@ -2391,7 +2571,10 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         if not accounts:
             _prog("[ERR] Account generation failed. Please try again.")
             bot_state.create_meta["active"] = False
+            _refund_credits(owner_username, count)
             return []
+        if len(accounts) < count:
+            _refund_credits(owner_username, count - len(accounts))
 
         bot_state.create_meta["done"] = len(accounts)
         bot_state.create_meta["step"] = 3
@@ -2864,7 +3047,7 @@ async def api_register(request):
     users[u] = {
         "password": _hash_password(p),
         "is_admin": False,
-        "credits": 20,
+        "credits": 200,
         "guilds": [],
         "created": time.time(),
     }
@@ -2880,10 +3063,10 @@ async def api_login(request):
     user_rec = users.get(u)
     if not user_rec or user_rec.get("password") != _hash_password(p):
         return aiohttp.web.json_response({"ok": False, "error": "Invalid credentials"})
-    tok = _make_session_token()
+    tok = _sign_session(u, bool(user_rec.get("is_admin", False)), 7)
     _sessions[tok] = {"username": u, "is_admin": user_rec.get("is_admin", False)}
     resp = aiohttp.web.json_response({"ok": True, "is_admin": user_rec.get("is_admin", False)})
-    resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True)
+    resp.set_cookie("session", tok, max_age=86400 * 7, httponly=True, samesite="Lax")
     return resp
 
 
@@ -2922,14 +3105,18 @@ async def api_redeem(request):
         return aiohttp.web.json_response({"ok": False, "error": "Coupon not found (if it was created before a server restart, it may be gone - ask admin for a new one)"})
     if coupons[code].get("used_by"):
         return aiohttp.web.json_response({"ok": False, "error": "This coupon was already used"})
-    credits = coupons[code].get("credits", 0)
-    coupons[code]["used_by"] = s["username"]
+    users = load_users()
+    uname = s["username"]
+    if uname not in users:
+        return aiohttp.web.json_response({"ok": False, "error": "Your account was not found on the server. Please register again."})
+    credits = int(coupons[code].get("credits", 0) or 0)
+    # credit the user FIRST, then mark the coupon as used
+    users[uname]["credits"] = users[uname].get("credits", 0) + credits
+    save_users(users)
+    coupons[code]["used_by"] = uname
     coupons[code]["used_at"] = time.time()
     save_coupons(coupons)
-    users = load_users()
-    users[s["username"]]["credits"] = users[s["username"]].get("credits", 0) + credits
-    save_users(users)
-    return aiohttp.web.json_response({"ok": True, "credits_added": credits, "new_balance": users[s["username"]]["credits"]})
+    return aiohttp.web.json_response({"ok": True, "credits_added": credits, "new_balance": users[uname]["credits"]})
 
 
 async def api_start_guild(request):
@@ -3152,6 +3339,7 @@ async def api_team_delete(request):
                             bot_state.account_workers.pop(k, None)
                         bot_state.accounts.pop(k, None)
                 os.remove(path)
+                _persist_delete("teams:" + os.path.basename(path))
                 _invalidate_teams_memo()
             except Exception:
                 pass
@@ -3361,15 +3549,23 @@ def _load_clan_history() -> dict:
     return {}
 
 
+_last_hist_push = 0.0
+
+
 def _save_clan_history(data: dict) -> None:
     global _clan_history_memo, _clan_history_memo_time
     _clan_history_memo = data
     _clan_history_memo_time = time.time()
     try:
         tmp = CLAN_HISTORY_FILE + ".tmp"
+        _txt = json.dumps(data, separators=(",", ":"))
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(data, f, separators=(",", ":"))
+            f.write(_txt)
         os.replace(tmp, CLAN_HISTORY_FILE)
+        global _last_hist_push
+        if time.time() - _last_hist_push > 60:
+            _last_hist_push = time.time()
+            _persist_push("clan_history.json", _txt)
     except Exception:
         pass
 
@@ -3702,7 +3898,7 @@ async def api_admin_login(request):
         body = await request.json()
         if str(body.get("password", "")) != ADMIN_PASSWORD:
             return aiohttp.web.json_response({"ok": False, "error": "Incorrect admin password"})
-        token = _make_session_token()
+        token = _sign_session("__admin__", True, 1)
         _sessions[token] = {"username": "__admin__", "is_admin": True, "created": time.time()}
         resp = aiohttp.web.json_response({"ok": True})
         resp.set_cookie("session", token, max_age=86400, httponly=True, samesite="Lax")
@@ -4182,6 +4378,8 @@ async def main():
     print_colored("          P Y T H O N   T M X   G U I L D   G L O R Y             ", Colors.MAGENTA)
     print_colored("        Modern Web System - Free Fire Automation        ", Colors.CYAN)
     print_colored("========================================================", Colors.MAGENTA)
+
+    await asyncio.get_running_loop().run_in_executor(None, _persist_restore)
 
     app = create_web_app()
     runner = aiohttp.web.AppRunner(app)
