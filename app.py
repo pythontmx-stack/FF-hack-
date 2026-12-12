@@ -1258,6 +1258,23 @@ async def join_clan(jwt_token: str, clan_id: str, region: str = "BD", server_url
         return False, str(e)
 
 
+async def _join_clan_logged(jwt_token: str, clan_id: str, region: str,
+                            server_url: Optional[str], uid: str, tries: int = 3):
+    """Send the guild join request with the account's own region/server and LOG every result."""
+    last = ""
+    for n in range(1, tries + 1):
+        ok, err = await join_clan(jwt_token, clan_id, region, server_url)
+        if ok:
+            bot_state.log(f"[CLAN] {uid} -> join request accepted by server (guild {clan_id}, try {n}). "
+                          f"If the guild needs approval, accept it in-game.", "success")
+            return True
+        last = err
+        bot_state.log(f"[CLAN] {uid} -> join FAILED (guild {clan_id}, try {n}/{tries}): {err}", "error")
+        await asyncio.sleep(3 * n)
+    bot_state.log(f"[CLAN] {uid} -> giving up on guild {clan_id}: {last}", "error")
+    return False
+
+
 # ==================== UDP MATCH RUNNER (BATTLE ROYALE) ====================
 async def uleb_encode(n: int) -> bytes:
     res = bytearray()
@@ -2005,7 +2022,9 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
     # Auto Join Clan / Guild if specified
     clan_id = clan_override or os.environ.get("AUTO_JOIN_CLAN_ID", "")
     if clan_id and account_data.get("token"):
-        asyncio.create_task(join_clan(account_data["token"], clan_id))
+        asyncio.create_task(_join_clan_logged(
+            account_data["token"], str(clan_id), region,
+            account_data.get("server_url"), uid_str))
 
     # Initialize Team Group State
     if group_id not in _team_states:
