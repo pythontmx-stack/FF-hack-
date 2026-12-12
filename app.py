@@ -2211,12 +2211,17 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
                     return b""
                 recv_buf.extend(chunk)
 
+        _sess_start = time.time()
         while not bot_state.is_paused(uid_str):
             try:
                 data = await _read_next_frame()
             except asyncio.TimeoutError:
                 continue
+            except Exception as _re:
+                bot_state.log(f"[SESSION] {uid_str} read error after {int(time.time()-_sess_start)}s: {_re}", "warning")
+                break
             if not data:
+                bot_state.log(f"[SESSION] {uid_str} game server closed the connection after {int(time.time()-_sess_start)}s - re-logging in", "warning")
                 break
 
             hex_data = data.hex()
