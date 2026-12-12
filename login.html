@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090607">
+<title>PYTHON TMX GUILD GLORY · GLORY</title>
+<link rel="icon" href="https://i.ibb.co/DBkFh1M/1000056655.png">
+<style>
+:root{--accent:#38bdf8;--accent2:#22d3ee;--bg:#070a16;--panel:rgba(16,24,43,.82);--muted:#a99b9d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 15%,#10264a 0,transparent 34%),radial-gradient(ellipse at 90% 85%,#1d1740 0,transparent 32%),#070a16;color:#fff;font-family:Inter,system-ui,Segoe UI,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.025),transparent 65%);pointer-events:none}
+.shell{width:min(980px,100%);min-height:590px;display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(100,232,255,.24);border-radius:28px;overflow:hidden;background:rgba(12,9,10,.78);box-shadow:0 28px 90px #000,0 0 50px rgba(56,189,248,.13);backdrop-filter:blur(18px);animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.visual{position:relative;min-height:590px;overflow:hidden;background:#090607}
+.visual img{position:absolute;width:100%;height:100%;object-fit:cover;inset:0;opacity:.72;filter:contrast(1.08) saturate(.82);animation:zoom 16s ease-in-out infinite alternate}
+.visual:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(7,4,5,.16) 42%,#070a16 100%),linear-gradient(90deg,transparent 65%,#0c090a)}
+.visual-copy{position:absolute;z-index:1;left:38px;right:30px;bottom:38px}
+.kicker{font-size:11px;letter-spacing:4px;color:#64e8ff;text-transform:uppercase}
+.visual h1{font-size:clamp(32px,5vw,54px);line-height:1.02;margin:12px 0;font-weight:900;letter-spacing:-2px;text-shadow:0 5px 25px #000}
+.visual p{color:#b8c6e2;max-width:330px;line-height:1.6;font-size:13px}
+.form-side{padding:58px 48px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(145deg,rgba(28,18,21,.88),rgba(10,8,9,.95))}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+.brand img{width:48px;height:48px;object-fit:cover;border-radius:15px;border:1px solid rgba(100,232,255,.65);box-shadow:0 0 24px rgba(56,189,248,.28)}
+.brand strong{font-size:17px;letter-spacing:1px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:4px}
+h2{font-size:30px;margin:0 0 8px;letter-spacing:-1px}.sub{color:var(--muted);font-size:13px;margin:0 0 30px}
+.auth-switch{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}.auth-switch button{width:auto;height:auto;margin:0;padding:4px 7px;border:0;background:transparent!important;box-shadow:none!important;color:#64e8ff!important;font-weight:800;letter-spacing:.2px}.auth-switch button:hover{transform:none;filter:brightness(1.2)}.auth-switch button:focus-visible{outline:2px solid #64e8ff;outline-offset:3px;border-radius:5px}.hidden{display:none!important}
+label{display:block;font-size:11px;letter-spacing:1px;color:#c5d4f2;margin:18px 0 8px}
+input{width:100%;height:50px;padding:0 15px;border:1px solid #263b5c;border-radius:12px;background:#0b1428;color:#fff;outline:none;transition:.25s}
+input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(56,189,248,.13),0 0 22px rgba(56,189,248,.1)}
+button{width:100%;height:52px;margin-top:25px;border:0;border-radius:12px;color:white;font-weight:800;letter-spacing:1px;background:linear-gradient(105deg,#38bdf8,#8b83ff 55%,#f472b6);box-shadow:0 10px 28px rgba(56,189,248,.22);cursor:pointer;transition:transform .2s,filter .2s}
+button:hover{transform:translateY(-2px);filter:brightness(1.12)}button:active{transform:scale(.985)}
+.foot{font-size:11px;color:#7e8eaf;text-align:center;margin-top:28px}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}@keyframes zoom{from{transform:scale(1)}to{transform:scale(1.07)}}
+@media(max-width:720px){body{padding:12px}.shell{grid-template-columns:1fr;max-width:480px}.visual{min-height:250px}.visual-copy{left:24px;bottom:18px}.visual h1{font-size:34px;margin:7px 0}.visual p{display:none}.form-side{padding:34px 26px 38px}.brand{margin-bottom:26px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+<style id="sami-admin-color-sync">
+:root{
+ --bg:#070a16;--card:#10182b;--panel:#10182b;
+ --line:rgba(137,170,255,.18);--line2:rgba(137,170,255,.28);
+ --text:#f3f6ff;--dim:#a9b6d2;--muted:#7e8eaf;
+ --gold:#64e8ff;--gold2:#8b83ff;--green:#55e6b0;
+ --cyan:#64e8ff;--violet:#a78bfa;--pink:#f472b6;
+ --accent:#a78bfa;--amber:#f472b6;
+ --ease:cubic-bezier(.2,.75,.25,1)
+}
+html{min-height:100%;background:#070a16}
+body{
+ color:var(--text)!important;
+ background:radial-gradient(ellipse at 8% 0%,rgba(70,160,255,.17),transparent 36%),
+ radial-gradient(ellipse at 92% 10%,rgba(167,139,250,.16),transparent 34%),
+ radial-gradient(ellipse at 75% 100%,rgba(244,114,182,.09),transparent 38%),
+ linear-gradient(145deg,#070a16,#0c1428 55%,#090d1b)!important;
+ background-attachment:fixed!important
+}
+body:before{background-image:linear-gradient(rgba(137,170,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(137,170,255,.025) 1px,transparent 1px),radial-gradient(ellipse at 12% 12%,rgba(56,189,248,.12),transparent 42%),radial-gradient(ellipse at 88% 88%,rgba(244,114,182,.09),transparent 42%);background-size:34px 34px,34px 34px,auto,auto;opacity:.9}
+.shell{border:1px solid rgba(137,170,255,.22)!important;background:linear-gradient(145deg,rgba(19,29,53,.94),rgba(10,17,34,.96))!important;box-shadow:0 24px 70px rgba(0,0,0,.42),0 0 36px rgba(56,189,248,.09),inset 0 1px rgba(255,255,255,.05)!important;backdrop-filter:blur(22px)!important}
+.visual{background:linear-gradient(145deg,#0b1428,#11182c)!important}
+.visual:after{background:linear-gradient(180deg,rgba(7,10,22,.08),rgba(7,10,22,.38) 42%,#070a16 100%),linear-gradient(90deg,transparent 65%,#0c1428)!important}
+.visual img{filter:contrast(1.08) saturate(1.02)!important}
+.kicker{color:var(--cyan)!important;text-shadow:0 0 18px rgba(34,211,238,.35)}
+.visual h1{background:linear-gradient(100deg,#f3f6ff 0%,#64e8ff 35%,#a78bfa 68%,#f472b6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none!important}
+.visual p{color:#b8c6e2!important}
+.form-side{background:linear-gradient(145deg,rgba(19,29,53,.94),rgba(10,17,34,.96))!important}
+.brand img{border:1px solid rgba(100,232,255,.55)!important;box-shadow:0 0 24px rgba(56,189,248,.22),0 0 32px rgba(167,139,250,.12)!important}
+.brand strong{color:#f3f6ff!important}
+.brand small,.sub{color:var(--muted)!important}
+h2{color:#f3f6ff!important}
+label{color:#c5d4f2!important}
+input{border:1px solid var(--line2)!important;background:rgba(5,10,24,.72)!important;color:#f3f6ff!important;box-shadow:inset 0 1px rgba(255,255,255,.025)!important}
+input::placeholder{color:#7183a8!important}
+input:focus{border-color:#64e8ff!important;box-shadow:0 0 0 3px rgba(100,232,255,.12),0 0 22px rgba(100,232,255,.09)!important}
+button{color:#07101b!important;background:linear-gradient(105deg,#38bdf8 0%,#22d3ee 28%,#8b83ff 58%,#a78bfa 82%,#f472b6 100%)!important;box-shadow:0 10px 28px rgba(56,189,248,.16),0 0 26px rgba(167,139,250,.12)!important;border:1px solid rgba(255,255,255,.16)!important}
+button:hover{filter:brightness(1.12) saturate(1.08)!important;box-shadow:0 13px 34px rgba(56,189,248,.22),0 0 30px rgba(244,114,182,.13)!important}
+button:focus-visible{outline:2px solid #64e8ff!important;outline-offset:3px}
+.foot{color:#7e8eaf!important}
+.error,.message.error{color:#f472b6!important}
+.success,.message.success{color:#55e6b0!important}
+::selection{background:rgba(56,189,248,.35);color:#fff}
+@media(max-width:720px){.shell{border-radius:22px!important}.form-side{background:linear-gradient(145deg,rgba(19,29,53,.97),rgba(10,17,34,.98))!important}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="shell">
+<section class="visual">
+<img src="https://i.ibb.co/DBkFh1M/1000056655.png" alt="SAMI guild emblem">
+<div class="visual-copy"><div class="kicker">WELCOME TO THE SYSTEM</div><h1>ENTER<br>THE GLORY.</h1><p>A clean, dark login experience with the PYTHON TMX emblem and a cool neon finish.</p></div>
+</section>
+<section class="form-side">
+<div class="brand"><img src="https://i.ibb.co/DBkFh1M/1000056655.png" alt=""><div><strong>PYTHON TMX GUILD GLORY</strong><small>GLORY CONTROL CENTER</small></div></div>
+<h2 id="authTitle">Welcome back</h2><p class="sub" id="authSubtitle">Sign in to continue to your workspace.</p>
+<form id="loginForm">
+<label for="username">USERNAME</label><input id="username" name="username" autocomplete="username" placeholder="Enter your username" required>
+<label for="password">PASSWORD</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+<p id="loginMessage" role="alert" aria-live="polite" style="display:none;margin:14px 0 0;color:#f472b6;font-size:13px;line-height:1.5"></p>
+<button id="loginButton" type="submit">SIGN IN <span aria-hidden="true">↗</span></button>
+</form>
+<p class="auth-switch"><span id="switchPrompt">New here?</span> <button id="authSwitch" type="button">Create account</button></p>
+<p class="foot">© SAMI GLORY · SECURE ACCESS</p>
+</section>
+</main>
+<script>
+(() => {
+  const form = document.getElementById('loginForm');
+  const button = document.getElementById('loginButton');
+  const message = document.getElementById('loginMessage');
+  const title = document.getElementById('authTitle');
+  const subtitle = document.getElementById('authSubtitle');
+  const switchButton = document.getElementById('authSwitch');
+  const switchPrompt = document.getElementById('switchPrompt');
+  const passwordInput = document.getElementById('password');
+  let mode = 'login';
+
+  function showMessage(text, success = false) {
+    message.textContent = text;
+    message.style.display = 'block';
+    message.style.color = success ? '#55e6b0' : '#f472b6';
+  }
+  function setMode(nextMode) {
+    mode = nextMode;
+    const creating = mode === 'register';
+    title.textContent = creating ? 'Create your account' : 'Welcome back';
+    subtitle.textContent = creating ? 'Create an account to access your workspace.' : 'Sign in to continue to your workspace.';
+    button.innerHTML = creating ? 'CREATE ACCOUNT <span aria-hidden="true">↗</span>' : 'SIGN IN <span aria-hidden="true">↗</span>';
+    switchPrompt.textContent = creating ? 'Already have an account?' : 'New here?';
+    switchButton.textContent = creating ? 'Sign in' : 'Create account';
+    passwordInput.autocomplete = creating ? 'new-password' : 'current-password';
+    passwordInput.setAttribute('minlength', creating ? '4' : '1');
+    message.style.display = 'none';
+  }
+  switchButton.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
+
+  async function postJSON(url, payload) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    });
+    let result;
+    try { result = await response.json(); }
+    catch (_) { throw new Error('The server returned an invalid response.'); }
+    if (!response.ok || !result || result.ok !== true) {
+      throw new Error((result && result.error) || 'Request failed. Please try again.');
+    }
+    return result;
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const username = document.getElementById('username').value.trim();
+    const password = passwordInput.value;
+    if (!username || !password) { showMessage('Please enter both username and password.'); return; }
+    if (mode === 'register' && password.length < 4) { showMessage('Password must be at least 4 characters.'); return; }
+
+    button.disabled = true;
+    button.style.opacity = '.7';
+    button.textContent = mode === 'register' ? 'CREATING ACCOUNT…' : 'SIGNING IN…';
+    message.style.display = 'none';
+    try {
+      if (mode === 'register') {
+        await postJSON('/api/auth/register', { username, password });
+        showMessage('Account created. Signing you in…', true);
+      }
+      const result = await postJSON('/api/auth/login', { username, password });
+      showMessage(mode === 'register' ? 'Account created successfully. Opening your dashboard…' : 'Login successful. Opening your dashboard…', true);
+      window.location.assign(result.is_admin ? '/admin-panel' : '/dashboard');
+    } catch (error) {
+      showMessage(error && error.message ? error.message : 'Unable to connect to the server. Please try again.');
+    } finally {
+      button.disabled = false;
+      button.style.opacity = '';
+      button.innerHTML = mode === 'register' ? 'CREATE ACCOUNT <span aria-hidden="true">↗</span>' : 'SIGN IN <span aria-hidden="true">↗</span>';
+    }
+  });
+})();
+</script>
+</body>
+</html>
