@@ -70,10 +70,10 @@ class Config:
 
     BRAND = "PYTHON TMX"
     PASSWORD_PREFIX = "PTMX"
-    NICK_PREFIX = "メPʏᴛʜᴏɴㅤᴛᴍx"
-    # Random characters appended after the prefix (prefix is 11 chars; 6 -> 17 total).
-    # Change with env NICK_SUFFIX_LEN (e.g. 1 or 2 if the game rejects long names).
-    NICK_SUFFIX_LEN = int(os.environ.get("NICK_SUFFIX_LEN", "6"))
+    NICK_PREFIX = os.environ.get("NICK_PREFIX", "メPᴛᴍx")
+    # Free Fire names max 12 chars: prefix + random suffix. Suffix is auto-shortened to fit 12.
+    NICK_SUFFIX_LEN = int(os.environ.get("NICK_SUFFIX_LEN", "7"))
+    NICK_MAX_LEN = int(os.environ.get("NICK_MAX_LEN", "12"))
 
 
 # Regional IP pools for authentic MajorLogin registration
@@ -254,13 +254,13 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = "メPʏᴛʜᴏɴㅤᴛᴍx") -> str:
-    # prefix + random suffix (no underscore) so every account name is unique
-    pfx = (prefix or Config.NICK_PREFIX).strip()
-    if pfx.upper() in ("SAMI", "PTMX"):
+def generate_random_name(prefix: str = "") -> str:
+    # prefix + random suffix, total never above NICK_MAX_LEN (12) so the game accepts it
+    pfx = (prefix or "").strip()
+    if not pfx or pfx.upper() in ("SAMI", "PTMX"):
         pfx = Config.NICK_PREFIX
     chars = string.ascii_uppercase + string.digits
-    n = max(1, Config.NICK_SUFFIX_LEN)
+    n = max(1, min(Config.NICK_SUFFIX_LEN, Config.NICK_MAX_LEN - len(pfx)))
     suffix = "".join(random.choices(chars, k=n))
     return f"{pfx}{suffix}"
 
@@ -682,7 +682,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "メPʏᴛʜᴏɴㅤᴛᴍx",
+        prefix: str = "メPᴛᴍx",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -921,7 +921,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "メPʏᴛʜᴏɴㅤᴛᴍx",
+        prefix: str = "メPᴛᴍx",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -937,7 +937,7 @@ class AccountGenerator:
                     callback(msg)
 
         mode_label = "Active" if active_mode else "Non-Active"
-        _emit(f"Initializing SAMI {mode_label} Guest Generation ({count} accounts, Region: {region})...")
+        _emit(f"Initializing PYTHON TMX {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
             _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
@@ -963,7 +963,7 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        _emit(f"Generated {len(results)}/{count} SAMI accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} PYTHON TMX accounts successfully.")
         return results
 
 

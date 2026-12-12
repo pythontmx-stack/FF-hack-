@@ -2009,7 +2009,7 @@ async def run_account_worker(account_data: dict, auth_uid: str, region_override:
     bot_state.register_account(
         uid=uid_str,
         nickname=account_data.get("nickname",
-    "メPʏᴛʜᴏɴㅤᴛᴍx"
+    "メPᴛᴍx"
 ),
         region=region,
         level=account_data.get("level", 1),
@@ -2377,7 +2377,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             lambda: AccountGenerator.generate_batch(
                 count=count,
                 region=region,
-                prefix="メPʏᴛʜᴏɴㅤᴛᴍx",
+                prefix="メPᴛᴍx",
                 active_mode=True,
                 callback=_prog
             )
@@ -2516,7 +2516,7 @@ async def serve_dashboard(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>SAMI GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PYTHON TMX GUILD GLORY DASHBOARD</h1><p>dashboard.html not found</p>", content_type="text/html")
 
 
 async def serve_login(request):
@@ -2544,7 +2544,7 @@ async def serve_admin(request):
     if os.path.exists(path):
         with open(path, "r", encoding="utf-8") as f:
             return aiohttp.web.Response(text=f.read(), content_type="text/html")
-    return aiohttp.web.Response(text="<h1>SAMI GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
+    return aiohttp.web.Response(text="<h1>PYTHON TMX GUILD GLORY ADMIN</h1><p>admin.html not found</p>", content_type="text/html")
 
 
 async def api_ping(request):
@@ -2716,8 +2716,8 @@ async def api_create_team(request):
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
         count = max(1, min(4, count))
-        asyncio.create_task(create_four_accounts(region, clan_id, count, "SAMI"))
-        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} SAMI bots for {region}..."})
+        asyncio.create_task(create_four_accounts(region, clan_id, count, "PTMX"))
+        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} PYTHON TMX bots for {region}..."})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
@@ -2950,7 +2950,7 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "SAMI", owner_username=s["username"]))
+    asyncio.create_task(create_four_accounts(region, guild_id, count, "PTMX", owner_username=s["username"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
@@ -3715,7 +3715,7 @@ async def api_admin_create_coupon(request):
     codes = []
     now_t = time.time()
     for _ in range(count):
-        code = "SAMI-" + secrets.token_hex(4).upper()
+        code = "PTMX-" + secrets.token_hex(4).upper()
         coupons[code] = {"credits": credits, "created": now_t, "used_by": None}
         codes.append(code)
     save_coupons(coupons)
@@ -4050,7 +4050,7 @@ def create_web_app() -> aiohttp.web.Application:
 
 async def main():
     print_colored("========================================================", Colors.MAGENTA)
-    print_colored("          S A M I   B R   R A N K   G L O R Y             ", Colors.MAGENTA)
+    print_colored("          P Y T H O N   T M X   G U I L D   G L O R Y             ", Colors.MAGENTA)
     print_colored("        Modern Web System - Free Fire Automation        ", Colors.CYAN)
     print_colored("========================================================", Colors.MAGENTA)
 
@@ -4060,7 +4060,7 @@ async def main():
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
     await site.start()
 
-    print_success(f"SAMI BR Rank Glory Web Server Online -> http://localhost:{WEB_PORT}")
+    print_success(f"PYTHON TMX GUILD GLORY Web Server Online -> http://localhost:{WEB_PORT}")
     print_info(f"User Portal      : http://localhost:{WEB_PORT}/")
     print_info(f"Guild Dashboard  : http://localhost:{WEB_PORT}/dashboard")
     print_info(f"Live Console     : http://localhost:{WEB_PORT}/index")
@@ -4151,4 +4151,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print_warning("SAMI Web System stopped.")
+        print_warning("PYTHON TMX Web System stopped.")
