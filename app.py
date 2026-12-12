@@ -86,10 +86,13 @@ COUPONS_FILE = os.path.join(CURRENT_DIR, "coupons.json")
 NOTICES_FILE = os.path.join(CURRENT_DIR, "notices.json")
 TEAMS_DIR = os.path.join(CURRENT_DIR, "teams")
 TEMPLATES_DIR = os.path.join(CURRENT_DIR, "templates")
+# If the HTML files were uploaded flat (no templates/ folder), read them from the root instead
+if not os.path.exists(os.path.join(TEMPLATES_DIR, "login.html")) and os.path.exists(os.path.join(CURRENT_DIR, "login.html")):
+    TEMPLATES_DIR = CURRENT_DIR
 ASSETS_DIR = os.path.join(CURRENT_DIR, "assets")
 
 os.makedirs(TEAMS_DIR, exist_ok=True)
-os.makedirs(TEMPLATES_DIR, exist_ok=True)
+os.makedirs(TEMPLATES_DIR, exist_ok=True)  # no-op when TEMPLATES_DIR is the root
 os.makedirs(ASSETS_DIR, exist_ok=True)
 
 TOKEN_CACHE_TTL = 21600
@@ -2505,7 +2508,7 @@ async def serve_login(request):
         with open(path, "r", encoding="utf-8") as f:
             html = f.read()
     else:
-        html = "<h1>SAMI GLORY LOGIN</h1><p>login.html not found</p>"
+        html = "<h1>PYTHON TMX GUILD GLORY LOGIN</h1><p>login.html not found</p>"
     return aiohttp.web.Response(
         text=html,
         content_type="text/html",
