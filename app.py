@@ -2506,6 +2506,26 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
+def _drop_failed_guild(username: Optional[str], clan_id: str):
+    """Remove the launch entry from the user's history when no bots could be created."""
+    if not username:
+        return
+    try:
+        users = load_users()
+        u = users.get(username)
+        if not u:
+            return
+        gl = u.get("guilds") or []
+        for i in range(len(gl) - 1, -1, -1):
+            if str(gl[i].get("clan_id") or gl[i].get("guild_id") or "") == str(clan_id):
+                gl.pop(i)
+                break
+        u["guilds"] = gl
+        save_users(users)
+    except Exception:
+        pass
+
+
 def _refund_credits(username: Optional[str], n: int):
     """Give credits back when bot creation fails, so users do not lose coins for nothing."""
     if not username or n <= 0:
@@ -2572,6 +2592,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             _prog("[ERR] Account generation failed. Please try again.")
             bot_state.create_meta["active"] = False
             _refund_credits(owner_username, count)
+            _drop_failed_guild(owner_username, clan_id)
             return []
         if len(accounts) < count:
             _refund_credits(owner_username, count - len(accounts))
