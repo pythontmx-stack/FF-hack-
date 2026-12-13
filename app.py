@@ -4213,7 +4213,14 @@ async def api_stats(request):
         data = json.loads(resp.text)
     except Exception:
         return resp
-    accs = [a for a in data.get("accounts", []) if str(a.get("clan_id") or "") in scope]
+    owned_uids = set()
+    for _t in load_all_team_files():
+        if str(_t.get("clan_id") or "") in scope:
+            owned_uids |= set(_t.get("uids") or []) | set(_t.get("account_ids") or [])
+    accs = [a for a in data.get("accounts", [])
+            if str(a.get("clan_id") or "") in scope
+            or str(a.get("uid") or "") in owned_uids
+            or str(a.get("auth_uid") or "") in owned_uids]
     uids = {str(a.get("uid")) for a in accs} | {str(a.get("auth_uid")) for a in accs if a.get("auth_uid")}
     data["accounts"] = accs
     data["clans"] = {k: v for k, v in (data.get("clans") or {}).items() if str(k) in scope}
